@@ -44,8 +44,8 @@ public class ExpenseService {
         // Step 1: the user must belong to a house
         House house = findHouseOfUser(userId);
 
-        // Step 2: how many people share the expenses of that house
-        long memberCount = houseMemberRepository.countByHouseId(house.getId());
+        // Step 2: how many tenants share the expenses (the landlord is not counted)
+        long memberCount = countTenants(house);
 
         // Step 3: convert every expense and add up the total
         List<ExpenseResponse> expenses = expenseRepository.findByHouseIdOrderByIdAsc(house.getId())
@@ -75,8 +75,12 @@ public class ExpenseService {
         );
         Expense saved = expenseRepository.save(expense);
 
-        long memberCount = houseMemberRepository.countByHouseId(house.getId());
-        return toResponse(saved, memberCount);
+        return toResponse(saved, countTenants(house));
+    }
+
+    // Number of members who share the expenses: every member except the landlord (house owner)
+    private long countTenants(House house) {
+        return houseMemberRepository.countByHouseIdAndUserIdNot(house.getId(), house.getUser().getId());
     }
 
     // Returns the house of the user, or throws if the user is not a member of any house
@@ -86,11 +90,12 @@ public class ExpenseService {
                 .orElseThrow(() -> new NotInHouseException(userId));
     }
 
-    // Converts an expense into the data sent to the client, splitting it between the members
+    // Converts an expense into the data sent to the client, splitting it between the tenants.
+    // If the house has no tenants yet, nobody else shares it, so the share is the whole amount.
     private ExpenseResponse toResponse(Expense expense, long memberCount) {
-        // memberCount is never 0 here: the user asking for the expense is a member
-        BigDecimal share = expense.getAmount()
-                .divide(BigDecimal.valueOf(memberCount), 2, RoundingMode.HALF_UP);
+        BigDecimal share = memberCount == 0
+                ? expense.getAmount()
+                : expense.getAmount().divide(BigDecimal.valueOf(memberCount), 2, RoundingMode.HALF_UP);
 
         return new ExpenseResponse(expense.getId(), expense.getName(), expense.getAmount(), share);
     }

@@ -18,4 +18,7 @@ public class HouseResponse {
     public String housingCode;
 
     public String joinCode;
+
+    // Number of members of the house, not counting the landlord
+    public long memberCount;
 }

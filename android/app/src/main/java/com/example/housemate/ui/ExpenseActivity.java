@@ -2,16 +2,21 @@ package com.example.housemate.ui;
 
 import com.example.housemate.R;
 
+import android.content.Context;
+import android.content.SharedPreferences;
 import android.os.Bundle;
 import android.util.Log;
 import android.view.LayoutInflater;
 import android.view.View;
+import android.widget.Button;
+import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.appcompat.app.AppCompatActivity;
 
+import com.example.housemate.dto.CreateExpenseRequest;
 import com.example.housemate.dto.ExpenseResponse;
 import com.example.housemate.dto.ExpensesResponse;
 import com.example.housemate.network.ApiClient;
@@ -25,7 +30,8 @@ import retrofit2.Response;
 /**
  * Screen opened from the "Expenses" button of {@link UserActivity}.
  * - If the user belongs to a house, the expenses of that house are shown, together with
- *   the amount each member has to pay (the backend does the split).
+ *   the amount each tenant has to pay (the backend does the split, without the landlord).
+ * - Landlords also see a form to add expenses to their house.
  * - If the user does not belong to any house, a message is shown instead.
  */
 public class ExpenseActivity extends AppCompatActivity {
@@ -34,6 +40,8 @@ public class ExpenseActivity extends AppCompatActivity {
 
     // Id of the logged user, received from UserActivity
     private long userId;
+    // True if the logged user is a landlord (only landlords can add expenses)
+    private boolean isLandlord;
 
     // Message shown at the top ("Loading...", "You don't belong to any house", errors...)
     private TextView textMessage;
@@ -43,6 +51,11 @@ public class ExpenseActivity extends AppCompatActivity {
     private TextView textSummary;
     // Container where one row per expense is added
     private LinearLayout layoutExpenseItems;
+    // Card with the form to add an expense (landlords only)
+    private View layoutExpenseForm;
+    // Fields and button of the add expense form
+    private EditText editExpenseName, editExpenseAmount;
+    private Button buttonAddExpense;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -57,11 +70,24 @@ public class ExpenseActivity extends AppCompatActivity {
             return;
         }
 
+        // Read the role saved at login (the same value UserActivity uses)
+        SharedPreferences sharedPref = getSharedPreferences(LoginActivity.PREFS_NAME, Context.MODE_PRIVATE);
+        isLandlord = "Landlord".equals(sharedPref.getString(UserActivity.EXTRA_ROLE, ""));
+
         // Link the Java variables with the views in the XML
         textMessage = findViewById(R.id.textExpenseMessage);
         cardExpenses = findViewById(R.id.cardExpenses);
         textSummary = findViewById(R.id.textExpenseSummary);
         layoutExpenseItems = findViewById(R.id.layoutExpenseItems);
+        layoutExpenseForm = findViewById(R.id.layoutExpenseForm);
+        editExpenseName = findViewById(R.id.editExpenseName);
+        editExpenseAmount = findViewById(R.id.editExpenseAmount);
+        buttonAddExpense = findViewById(R.id.buttonAddExpense);
+
+        buttonAddExpense.setOnClickListener(view -> addExpense());
+
+        // The add form depends only on the role: landlords always see it
+        layoutExpenseForm.setVisibility(isLandlord ? View.VISIBLE : View.GONE);
 
         loadExpenses();
     }
@@ -97,12 +123,13 @@ public class ExpenseActivity extends AppCompatActivity {
 
     /**
      * Shows the summary and one row per expense.
-     * Each row shows the total of the expense and how much each member has to pay.
      */
     private void showExpenses(ExpensesResponse data) {
         // Nothing to show yet: the house exists but has no expenses
         if (data.expenses == null || data.expenses.isEmpty()) {
-            showMessage(R.string.expenses_empty);
+            cardExpenses.setVisibility(View.GONE);
+            textMessage.setText(R.string.expenses_empty);
+            textMessage.setVisibility(View.VISIBLE);
             return;
         }
 
@@ -131,7 +158,63 @@ public class ExpenseActivity extends AppCompatActivity {
     }
 
     /**
-     * Shows only a message (loading, no house, no expenses) and hides the expense card.
+     * Reads the form and adds the expense to the house (POST /users/{userId}/expenses).
+     * On success the form is cleared and the list is reloaded.
+     */
+    private void addExpense() {
+        String name = editExpenseName.getText().toString().trim();
+        String amountText = editExpenseAmount.getText().toString().trim();
+
+        if (name.isEmpty() || amountText.isEmpty()) {
+            Toast.makeText(this, R.string.house_fields_required, Toast.LENGTH_SHORT).show();
+            return;
+        }
+
+        BigDecimal amount;
+        try {
+            amount = new BigDecimal(amountText);
+        } catch (NumberFormatException e) {
+            Toast.makeText(this, R.string.expense_invalid_amount, Toast.LENGTH_SHORT).show();
+            return;
+        }
+        if (amount.compareTo(BigDecimal.ZERO) <= 0) {
+            Toast.makeText(this, R.string.expense_invalid_amount, Toast.LENGTH_SHORT).show();
+            return;
+        }
+
+        // Disable the button while the request is running
+        buttonAddExpense.setEnabled(false);
+
+        ApiClient.expenseApi()
+                .addExpense(userId, new CreateExpenseRequest(name, amount))
+                .enqueue(new Callback<ExpenseResponse>() {
+
+                    @Override
+                    public void onResponse(Call<ExpenseResponse> call, Response<ExpenseResponse> response) {
+                        buttonAddExpense.setEnabled(true);
+                        if (response.isSuccessful()) {
+                            Toast.makeText(ExpenseActivity.this, R.string.expense_added, Toast.LENGTH_SHORT).show();
+                            editExpenseName.setText("");
+                            editExpenseAmount.setText("");
+                            loadExpenses();
+                        } else if (response.code() == 404) {
+                            Toast.makeText(ExpenseActivity.this, R.string.expenses_not_in_house, Toast.LENGTH_LONG).show();
+                        } else {
+                            Toast.makeText(ExpenseActivity.this, R.string.invalid_data, Toast.LENGTH_LONG).show();
+                        }
+                    }
+
+                    @Override
+                    public void onFailure(Call<ExpenseResponse> call, Throwable t) {
+                        Log.e(TAG, "No se pudo añadir el gasto", t);
+                        buttonAddExpense.setEnabled(true);
+                        Toast.makeText(ExpenseActivity.this, R.string.server_unreachable, Toast.LENGTH_LONG).show();
+                    }
+                });
+    }
+
+    /**
+     * Shows only a message (loading, no house) and hides the expense card.
      */
     private void showMessage(int messageResId) {
         cardExpenses.setVisibility(View.GONE);

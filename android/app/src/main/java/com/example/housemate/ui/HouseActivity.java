@@ -52,7 +52,7 @@ public class HouseActivity extends AppCompatActivity {
     private View layoutForm;
 
     // Texts that show the saved house data
-    private TextView textAddress, textPostalCode, textHousingCode, textJoinCode;
+    private TextView textAddress, textPostalCode, textHousingCode, textMembers, textJoinCode;
     // Fields of the create form
     private EditText editAddress, editPostalCode, editHousingCode;
     // Field of the join form
@@ -88,6 +88,7 @@ public class HouseActivity extends AppCompatActivity {
         textAddress = findViewById(R.id.textHouseAddress);
         textPostalCode = findViewById(R.id.textHousePostalCode);
         textHousingCode = findViewById(R.id.textHouseHousingCode);
+        textMembers = findViewById(R.id.textHouseMembers);
         textJoinCode = findViewById(R.id.textHouseJoinCode);
         editAddress = findViewById(R.id.editHouseAddress);
         editPostalCode = findViewById(R.id.editHousePostalCode);
@@ -163,6 +164,7 @@ public class HouseActivity extends AppCompatActivity {
         textAddress.setText(getString(R.string.house_address_format, house.address));
         textPostalCode.setText(getString(R.string.house_postal_code_format, house.postalCode));
         textHousingCode.setText(getString(R.string.house_housing_code_format, house.housingCode));
+        textMembers.setText(getString(R.string.house_members_format, house.memberCount));
         textJoinCode.setText(getString(R.string.house_join_code_format, house.joinCode));
         showOnly(layoutHouseData);
     }

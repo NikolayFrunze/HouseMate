@@ -33,6 +33,7 @@
     <string name="house_address_format">Address: %1$s</string>
     <string name="house_postal_code_format">Postal code: %1$s</string>
     <string name="house_housing_code_format">Housing code: %1$s</string>
+    <string name="house_members_format">Members (without landlord): %1$d</string>
     <string name="house_fields_required">Please fill in all the fields</string>
     <string name="house_saved">House saved</string>
     <string name="house_already_assigned">You already have a house assigned</string>
@@ -54,6 +55,11 @@
     <string name="expenses_summary_format">Total: %1$s$ · %2$s</string>
     <string name="expense_item_format">%1$s: %2$s$</string>
     <string name="expense_share_format">%1$s → %2$s$ each</string>
+    <string name="expense_name_label">Expense name</string>
+    <string name="expense_amount_label">Amount</string>
+    <string name="expense_add">Add expense</string>
+    <string name="expense_added">Expense added</string>
+    <string name="expense_invalid_amount">Enter a valid amount</string>
     <plurals name="expense_people_count">
         <item quantity="one">%1$d person</item>
         <item quantity="other">%1$d people</item>

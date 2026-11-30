@@ -22,4 +22,8 @@ public interface HouseMemberRepository extends JpaRepository<HouseMember, Long> 
     // Returns how many users belong to a house
     // SQL generated: SELECT count(*) FROM house_members m WHERE m.house_id = ?
     long countByHouseId(Long houseId);
+
+    // Returns how many members of a house are NOT the given user (used to exclude the landlord)
+    // SQL generated: SELECT count(*) FROM house_members m WHERE m.house_id = ? AND m.user_id <> ?
+    long countByHouseIdAndUserIdNot(Long houseId, Long userId);
 }

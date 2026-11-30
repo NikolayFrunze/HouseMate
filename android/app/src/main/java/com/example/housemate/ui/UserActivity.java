@@ -3,11 +3,14 @@ package com.example.housemate.ui;
 import static com.example.housemate.ui.LoginActivity.PREFS_NAME;
 
 import com.example.housemate.R;
+import com.google.android.material.appbar.MaterialToolbar;
 
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.os.Bundle;
+import android.view.Menu;
+import android.view.MenuItem;
 import android.widget.TextView;
 
 import androidx.appcompat.app.AppCompatActivity;
@@ -34,6 +37,9 @@ public class UserActivity extends AppCompatActivity {
         // Load the layout XML (res/layout/user_activity.xml)
         setContentView(R.layout.user_activity);
 
+        MaterialToolbar toolbar = findViewById(R.id.toolbar);
+        setSupportActionBar(toolbar);
+
         SharedPreferences sharedPref = this.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
         String role = sharedPref.getString(EXTRA_ROLE, "");
 
@@ -56,5 +62,40 @@ public class UserActivity extends AppCompatActivity {
         }
         navController.setGraph(graph);
 
+
+
+    }
+    @Override
+    public boolean onCreateOptionsMenu(Menu menu) {
+        getMenuInflater().inflate(R.menu.user_menu, menu);
+        return true;
+    }
+
+    @Override
+    public boolean onOptionsItemSelected(MenuItem item) {
+        int id = item.getItemId();
+        if (id == R.id.action_profile) {
+            startActivity(new Intent(this, ProfileActivity.class));
+            return true;
+        }
+        if (id == R.id.action_logout) {
+            logout();
+            return true;
+        }
+        return super.onOptionsItemSelected(item);
+    }
+
+    private void logout() {
+        // Borra la sesión guardada por LoginActivity
+        getSharedPreferences(LoginActivity.PREFS_NAME, Context.MODE_PRIVATE)
+                .edit()
+                .clear()
+                .apply();
+
+        Intent intent = new Intent(this, LoginActivity.class);
+        // Borra la pila de actividades para que no se pueda volver atrás
+        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+        startActivity(intent);
+        finish();
     }
 }

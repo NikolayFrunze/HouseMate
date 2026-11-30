@@ -133,15 +133,19 @@ public class HouseService {
 
     }
 
-    // Converts the entity into the data sent to the client
+    // Converts the entity into the data sent to the client.
+    // memberCount does not include the landlord (the owner of the house).
     private HouseResponse toResponse(House house) {
+        long memberCount = houseMemberRepository.countByHouseIdAndUserIdNot(
+                house.getId(), house.getUser().getId());
         return new HouseResponse(
                 house.getId(),
                 house.getUser().getId(),
                 house.getAddress(),
                 house.getPostalCode(),
                 house.getHousingCode(),
-                house.getJoinCode()
+                house.getJoinCode(),
+                memberCount
         );
     }
 
